@@ -1,0 +1,824 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8" />
+    <title>Gapy — Dashboard</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <!-- Bootstrap + icons -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
+
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/dashboard.css">
+
+    <style>
+        /* ---------- Page-specific styles (kept from your original) ---------- */
+        body { background: #f7f8fa; }
+        main { padding-top: 18px; }
+
+        .feature-icons { display:flex; justify-content:center; gap:2.25rem; flex-wrap:wrap; align-items:center; margin:28px 0 30px; padding:6px 12px; }
+        .check-balance-btn { pointer-events: auto; }
+
+        .feature-item { width:156px; height:156px; border-radius:18px; background: linear-gradient(180deg,#ffffff 0%,#fffaf4 100%); display:flex; align-items:center; justify-content:center; flex-direction:column; gap:10px; cursor:pointer; transition:transform .28s cubic-bezier(.2,.9,.2,1), box-shadow .22s ease, background .22s ease; box-shadow: 0 12px 36px rgba(14,28,60,0.06); text-align:center; will-change:transform,box-shadow; transform-origin:center; border:1px solid rgba(0,0,0,0.02); opacity:0; animation:tileIn .5s forwards; }
+        .feature-item .fi-icon { font-size:40px; color:#ff7a00; display:block; line-height:1; }
+        .feature-item .fi-text { font-size:15px; color:#2d2d2d; font-weight:600; line-height:1.05; }
+        .feature-item:hover { transform:translateY(-12px) scale(1.03) rotate(-0.5deg); box-shadow:0 26px 60px rgba(20,40,80,0.10); }
+        .feature-item:active { transform:translateY(-6px) scale(.995); }
+        .feature-item.active { background: linear-gradient(180deg,#fff7ef,#fff4ea); box-shadow:0 24px 52px rgba(255,138,0,0.08); }
+        .feature-item.active .fi-icon { color:#ff6b00; }
+        @keyframes tileIn { from { opacity:0; transform:translateY(18px) scale(.98);} to{ opacity:1; transform:translateY(0) scale(1);} }
+
+        /* responsive & other styles simplified but preserved from original */
+        .center-actions { display:flex; justify-content:center; gap:1rem; margin:18px 0; flex-wrap:wrap; }
+        .action-card { width:240px; background:#fff; border-radius:12px; padding:20px; text-align:center; box-shadow:0 8px 22px rgba(11,22,50,0.04); }
+        .muted-small { color:#6b7280; font-size:13px; }
+        #linked-banks { max-width:900px; margin:18px auto 40px; display:none; }
+        #linked-banks .bank-card { display:flex; justify-content:space-between; align-items:center; background:#fff; padding:12px 16px; border-radius:10px; margin-bottom:12px; box-shadow:0 4px 12px rgba(10,20,40,0.04); }
+        .bank-left { display:flex; gap:12px; align-items:center; }
+        .bank-left .bank-meta { font-size:14px; }
+        .bank-right { text-align:right; }
+        .transient-banner { max-width:1100px; margin:12px auto; padding:10px 16px; border-radius:8px; background:#eafaf1; color:#0f8d3a; text-align:center; display:none; box-shadow:0 6px 18px rgba(10,20,40,0.03); }
+        .pin-input { font-size:28px; letter-spacing:12px; text-align:center; width:100%; }
+        .avatar-circle { width:40px; height:40px; border-radius:50%; background:#4f46e5; color:white; display:flex; align-items:center; justify-content:center; font-weight:600; font-size:20px; text-transform:uppercase; }
+
+        /* modal pin area styling (kept) */
+        .pin-modal .pin-input { font-size:28px; letter-spacing:10px; text-align:center; }
+
+        /* popup (cibil) */
+        #popup { display:none; position:fixed; inset:0; background:rgba(0,0,0,0.5); justify-content:center; align-items:center; }
+        #popup > div { background:#fff; padding:25px 35px; border-radius:10px; text-align:center; font-family:sans-serif; }
+    </style>
+</head>
+
+<body>
+    <div class="dashboard-wrapper d-flex">
+        <!-- Sidebar (unchanged) -->
+        <aside class="sidebar bg-white shadow-sm">
+            <div class="sidebar-top text-center py-4">
+                <div class="brand-circle mb-3"><i class="fa fa-bolt"></i></div>
+            </div>
+            <nav class="menu">
+                <ul class="list-unstyled">
+                    <li class="menu-item active"><a href="/dashboard.html"><i class="fa fa-tachometer-alt"></i> Dashboard</a></li>
+                    <li class="menu-item"><a href="/transactions.html"><i class="fa fa-exchange-alt"></i> Transactions</a></li>
+                    <li class="menu-item "><a href="/analytics.html"><i class="fa fa-user"></i> Smart Insights</a></li>
+                </ul>
+            </nav>
+            <div class="sidebar-bottom text-center py-4" id="profile-change">
+                <img src="assets/images/avatar.PNG" id="profileAvatar" alt="profile" class="rounded-circle profile-thumb" width="40" height="40" />
+                <div id="owner-name"></div>
+            </div>
+        </aside>
+
+        <!-- Main content -->
+        <main class="flex-fill p-4">
+            <header class="d-flex justify-content-between align-items-center mb-3">
+                <div>
+                    <h4 id="welcome-text">Welcome, <span id="owner-name">User</span></h4>
+                    <div class="muted-small" id="welcome-sub">Today</div>
+                </div>
+
+                <div class="d-flex align-items-center gap-3">
+                    <div class="search-box">
+                        <input id="search-input" class="form-control" placeholder="Search">
+                    </div>
+                    <div class="profile-mini d-flex align-items-center gap-2">
+                        <div id="top-profile-name" class="small text-muted"></div>
+                        <img id="top-profile-img" src="assets/images/avatar.PNG" class="rounded-circle" style="width:36px;height:36px;">
+                    </div>
+                </div>
+            </header>
+
+            <div id="transientBanner" class="transient-banner">Bank successfully linked</div>
+
+            <div class="feature-icons" id="feature-icons">
+                <div class="feature-item" id="f-scan" title="Scan any QR code">
+                    <i class="fa fa-qrcode fi-icon"></i>
+                    <div class="fi-text">Scan any<br />QR code</div>
+                </div>
+                <div class="feature-item" id="f-pay" title="Pay anyone">
+                    <i class="fa fa-arrow-up-right-from-square fi-icon"></i>
+                    <div class="fi-text">Pay<br />anyone</div>
+                </div>
+                <div class="feature-item" id="f-bank" title="Bank transfer">
+                    <i class="fa fa-university fi-icon"></i>
+                    <div class="fi-text">Bank<br />transfer</div>
+                </div>
+                <div class="feature-item" id="f-mobile" title="Mobile recharge">
+                    <i class="fa fa-bolt fi-icon"></i>
+                    <div class="fi-text">Mobile<br />recharge</div>
+                </div>
+                <div class="feature-item" id="f-bill" title="Bill Payments">
+                    <i class="fa fa-bolt fi-icon"></i>
+                    <div class="fi-text">Bill<br />Payments</div>
+                </div>
+            </div>
+
+            <div id="add-bank-block" class="card p-4 text-center add-bank-cta">
+                <i class="fa fa-university fa-2x mb-3 text-muted"></i>
+                <h5 id="addbank-title">Add Bank Account to proceed</h5>
+                <p class="text-muted small">Link a bank account to create UPI id and enable transactions</p>
+                <button id="open-add-bank" class="btn btn-warning btn-round mt-2">Add Bank Account</button>
+            </div>
+
+            <div id="after-bank-block" class="d-none text-center mb-3">
+                <div class="center-actions mt-3">
+                    <div class="action-card">
+                        <h6>View Transactions</h6>
+                        <p>Check your recent activity</p>
+                        <button class="btn btn-outline-primary" id="btn-trans">View</button>
+                    </div>
+                    <div class="action-card">
+                        <h6>View Balance</h6>
+                        <p>Check balances of linked banks</p>
+                        <button class="btn btn-primary" id="btn-balance">View Balance</button>
+                    </div>
+                    <div class="action-card">
+                        <h6>View CIBIL Score</h6>
+                        <p>Check your credit score (demo)</p>
+                        <button class="btn btn-outline-secondary" id="btn-cibil">View</button>
+                    </div>
+                </div>
+            </div>
+
+            <div id="linked-banks" class="mt-3"></div>
+
+            <!-- Add Bank Modal -->
+            <div class="modal fade" id="addBankModal" tabindex="-1" aria-hidden="true">
+                <div class="modal-dialog modal-dialog-centered modal-sm">
+                    <div class="modal-content p-3">
+                        <div class="modal-header">
+                            <h5 class="modal-title">Add Bank Account</h5>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                        </div>
+                        <div class="modal-body">
+                            <form id="add-bank-form">
+                                <div class="mb-2"><input id="bank-holder" class="form-control" placeholder="Account holder name" required></div>
+                                <div class="mb-2"><input id="bank-name" class="form-control" placeholder="Bank name (e.g., State Bank)" required></div>
+                                <div class="mb-2"><input id="bank-branch" class="form-control" placeholder="Branch (optional)"></div>
+                                <div class="mb-2"><input id="bank-account" class="form-control" placeholder="Account number" required></div>
+                                <div class="mb-2"><input id="bank-account-confirm" class="form-control" placeholder="Confirm account number" required></div>
+                                <div class="mb-2"><input id="bank-ifsc" class="form-control" placeholder="IFSC (11 char)" required></div>
+                                <div class="mb-2"><input id="bank-mobile" class="form-control" placeholder="Mobile (optional)"></div>
+                                <div class="mb-2"><input id="initial-pin" class="form-control" placeholder="Enter PIN"></div>
+                                <div class="mb-2"><input id="confirm-pin" class="form-control" placeholder="Confirm PIN"></div>
+                                <div id="bank-msg" class="small text-danger mb-2"></div>
+                                <button class="btn btn-warning w-100" type="submit">Add Bank</button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- PIN Modal -->
+            <div class="modal fade" id="pinModal" tabindex="-1" aria-hidden="true">
+                <div class="modal-dialog modal-dialog-centered">
+                    <div class="modal-content p-4 text-center">
+                        <div id="setPinArea" class="d-none">
+                            <input id="set-pin-1" type="password" maxlength="6" class="form-control pin-input mb-2" placeholder="Enter PIN">
+                            <input id="set-pin-2" type="password" maxlength="6" class="form-control pin-input mb-2" placeholder="Confirm PIN">
+                            <div id="set-pin-msg" class="muted-small mb-2"></div>
+                            <button id="save-pin-btn" class="btn btn-primary w-100">Save PIN</button>
+                        </div>
+
+                        <div id="verifyPinArea" class="d-none">
+                            <input id="verify-pin" type="password" maxlength="6" class="form-control pin-input mb-3" placeholder="****">
+                            <div id="verify-pin-msg" class="muted-small mb-2"></div>
+                            <button id="verify-pin-btn" class="btn btn-primary w-100">Verify</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="popup">
+                <div>
+                    <h3>Your CIBIL Score</h3>
+                    <div style="position:relative;width:150px;height:75px;margin:20px auto;">
+                        <div style="width:150px;height:75px;border-top-left-radius:150px;border-top-right-radius:150px;background:linear-gradient(90deg,red,orange,yellow,green);overflow:hidden;"></div>
+                        <div id="needle" style="position:absolute;bottom:0;left:50%;width:2px;height:70px;background:#333;transform-origin:bottom center;transform:rotate(0deg);transition:transform 0.6s ease;"></div>
+                    </div>
+                    <p id="score" style="font-size:24px;font-weight:700;margin:5px 0;"></p>
+                    <button style="padding:6px 12px;border:1px solid #aaa;border-radius:6px;cursor:pointer;" onclick="popup.style.display='none'">Close</button>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- scripts -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+
+    <script>
+        (function () {
+            const API_BASE = "https://upi-payment-backend-g4bv.onrender.com/api";
+            // token if needed
+            const token = localStorage.getItem('gapytoken');
+
+            // UI refs
+            const transientBanner = document.getElementById('transientBanner');
+            const addBankBlock = document.getElementById('add-bank-block');
+            const afterBankBlock = document.getElementById('after-bank-block');
+            const featureItems = document.querySelectorAll('.feature-item');
+            const openAddBtn = document.getElementById('open-add-bank');
+            const linkedBanksDiv = document.getElementById('linked-banks');
+            const btnBalance = document.getElementById('btn-balance');
+            const btnTrans = document.getElementById('btn-trans');
+            const btnCibil = document.getElementById('btn-cibil');
+
+            // delegated listener for check balance buttons inside linkedBanksDiv
+            linkedBanksDiv.addEventListener('click', (e) => {
+                const btn = e.target.closest('.check-balance-btn');
+                if (!btn) return;
+
+                const acct = JSON.parse(decodeURIComponent(btn.dataset.account));
+                pinModalEl.dataset.selectedBank = JSON.stringify(acct);
+                // set mode and open pin flow (this will always show verify-only for check-balance)
+                openPinFlow('check-balance');
+            });
+
+            // PIN modal elements
+            const pinModalEl = document.getElementById('pinModal');
+            const pinModal = new bootstrap.Modal(pinModalEl);
+            const setPinArea = document.getElementById('setPinArea');
+            const verifyPinArea = document.getElementById('verifyPinArea');
+            const setPin1 = document.getElementById('set-pin-1');
+            const setPin2 = document.getElementById('set-pin-2');
+            const setPinMsg = document.getElementById('set-pin-msg');
+            const savePinBtn = document.getElementById('save-pin-btn');
+            const verifyPinInput = document.getElementById('verify-pin');
+            const verifyPinMsg = document.getElementById('verify-pin-msg');
+
+            function showTransient(msg) {
+                transientBanner.textContent = msg;
+                transientBanner.style.display = 'block';
+                setTimeout(() => transientBanner.style.display = 'none', 4000);
+            }
+
+            function setFeaturesActive(active) {
+                featureItems.forEach(it => {
+                    if (active) it.classList.add('active'); else it.classList.remove('active');
+                });
+            }
+
+            // fetch banks from backend (returns [] on error or no token)
+            async function fetchBanksRaw() {
+                if (!localStorage.getItem('gapytoken')) return [];
+                try {
+                    const res = await fetch(`${API_BASE}/banks/`, { headers: { 'Authorization': `Token ${localStorage.getItem('gapytoken')}` } });
+                    if (!res.ok) return [];
+                    const data = await res.json();
+                    if (Array.isArray(data)) return data;
+                    if (data && data.bank) return [data.bank];
+                    return [];
+                } catch (e) {
+                    console.error('fetchBanksRaw error', e);
+                    return [];
+                }
+            }
+
+            // on load: detect banks
+       window.addEventListener('load', async () => {
+  const banks = await fetchBanksRaw();
+  if (banks.length) {
+    addBankBlock.classList.add('d-none');
+    afterBankBlock.classList.remove('d-none');
+    setFeaturesActive(true);
+
+    // ONLY show banner if a "bank added" flag exists (set by add-bank flow)
+    if (localStorage.getItem('gapy_bank_added') === '1') {
+      showTransient('Bank successfully linked');
+      localStorage.removeItem('gapy_bank_added'); // clear once shown
+    }
+  } else {
+    addBankBlock.classList.remove('d-none');
+    afterBankBlock.classList.add('d-none');
+    setFeaturesActive(false);
+  }
+});
+
+            // open add bank modal
+            if (openAddBtn) {
+                openAddBtn.addEventListener('click', () => {
+                    const m = new bootstrap.Modal(document.getElementById('addBankModal'));
+                    m.show();
+                });
+            }
+
+            // View Transactions placeholder
+            // btnTrans.addEventListener('click', () => {
+            //     openPinFlow('trans');
+            // });
+
+            // CIBIL
+            const popup = document.getElementById("popup");
+            const score = document.getElementById("score");
+            const needle = document.getElementById("needle");
+
+            btnCibil.addEventListener('click', () => {
+                openPinFlow('cibil'); // reuse pin flow for gating
+                // actual CIBIL action occurs after verification
+            });
+
+            // View Balance: load bank list (amount hidden until PIN verified)
+            btnBalance.addEventListener('click', async () => {
+                linkedBanksDiv.style.display = 'block';
+                linkedBanksDiv.innerHTML = '<div class="muted-small text-center p-3">Loading linked banks…</div>';
+
+                const banks = await fetchBanksRaw();
+                if (!banks.length) {
+                    linkedBanksDiv.innerHTML = '<div class="alert alert-light text-center">No linked banks. Please add a bank account first.</div>';
+                    return;
+                }
+
+                linkedBanksDiv.innerHTML = '';
+                banks.forEach((b) => {
+                    const row = document.createElement('div');
+                    row.className = 'bank-card';
+                    row.innerHTML = `
+                      <div class="bank-left">
+                        <div style="width:46px;height:46px;border-radius:8px;background:#fff7ed;display:flex;align-items:center;justify-content:center;color:#ff8a00">
+                          <i class="fa fa-university"></i>
+                        </div>
+                        <div class="bank-meta">
+                          <div><strong>${b.bank_name}</strong> • ${b.branch || ''}</div>
+                          <div class="muted-small">${b.holder_name} • ****${(b.account_number || '').slice(-4)}</div>
+                        </div>
+                      </div>
+                      <div class="bank-right">
+                        <div class="muted-small">${b.upi_id}</div>
+                        <div style="margin-top:8px;">
+                          <button class="btn btn-outline-primary btn-sm check-balance-btn" data-account='${encodeURIComponent(JSON.stringify(b))}'>Check Balance</button>
+                        </div>
+                      </div>
+                    `;
+                    linkedBanksDiv.appendChild(row);
+                });
+
+                linkedBanksDiv.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            });
+
+            // OPEN PIN FLOW
+            // mode = 'check-balance' | 'trans' | 'cibil'
+            function openPinFlow(mode) {
+              
+                // clear previous messages/values
+                setPinMsg.textContent = '';
+                verifyPinMsg.textContent = '';
+                setPin1.value = setPin2.value = verifyPinInput.value = '';
+
+                // store mode
+                pinModalEl.dataset.mode = mode;
+
+                // For Check Balance: always show verify-only UI (never set).
+                if (mode === 'check-balance') {
+                    setPinArea.classList.add('d-none');
+                    verifyPinArea.classList.remove('d-none');
+                    pinModal.show();
+                    return;
+                }
+                if (mode === 'cibil') {
+                    setPinArea.classList.add('d-none');
+                    //verifyPinArea.classList.remove('d-none');
+                    //pinModal.show();
+                                                const val = Math.floor(Math.random() * 601) + 300; // 300–900
+                            score.textContent = val;
+                            const angle = ((val - 300) / 600) * 180 - 90;
+                            needle.style.transform = `rotate(${angle}deg)`;
+                            popup.style.display = "flex";
+                    return;
+                }
+                // For other modes: determine whether to show set or verify area
+                const txPinLocal = localStorage.getItem('gapy_txpin');
+                if (!txPinLocal) {
+                    // no local pin — show set PIN UI (user can set).
+                    setPinArea.classList.remove('d-none');
+                    verifyPinArea.classList.add('d-none');
+                } else {
+                    // local pin exists — verify area shown
+                    setPinArea.classList.add('d-none');
+                    verifyPinArea.classList.remove('d-none');
+                }
+
+                pinModal.show();
+              
+            }
+
+            // Save PIN (if user uses set-PIN area) — this is intentionally separated;
+            // saving is allowed only when user opened modal via non-check flows and chose to set a PIN.
+            savePinBtn.addEventListener('click', async () => {
+                setPinMsg.textContent = '';
+                const p1 = setPin1.value.trim();
+                const p2 = setPin2.value.trim();
+                if (!/^\d{4,6}$/.test(p1) || !/^\d{4,6}$/.test(p2)) {
+                    setPinMsg.textContent = 'PIN must be 4–6 digits';
+                    return;
+                }
+                if (p1 !== p2) {
+                    setPinMsg.textContent = 'PINs do not match';
+                    return;
+                }
+
+                // Demo approach: save locally. In production, call server endpoint to save securely.
+                try {
+                    localStorage.setItem('gapy_txpin', p1);
+                    setPinMsg.textContent = 'PIN saved';
+                    setTimeout(() => pinModal.hide(), 600);
+
+                    // If the modal was opened to view transactions or cibil, we can proceed after a short delay
+                    const mode = pinModalEl.dataset.mode || '';
+                    setTimeout(() => {
+                        if (mode === 'trans') alert('Transactions view (demo) — future implementation');
+                        else if (mode === 'cibil') alert('CIBIL score (demo) — future implementation');
+                    }, 800);
+                } catch (err) {
+                    setPinMsg.textContent = 'Could not save PIN';
+                }
+            });
+
+            // Consolidated VERIFY handler: uses backend verification for check-balance (and when selected bank is present).
+            document.getElementById('verify-pin-btn').addEventListener('click', async () => {
+                const pin = verifyPinInput.value.trim();
+                verifyPinMsg.textContent = '';
+
+                if (!/^\d{4,6}$/.test(pin)) {
+                    verifyPinMsg.textContent = 'Enter a 4–6 digit PIN';
+                    return;
+                }
+
+                try {
+                    const mode = pinModalEl.dataset.mode || 'verify';
+                    const selectedRaw = pinModalEl.dataset.selectedBank || null;
+                    const selected = selectedRaw ? JSON.parse(selectedRaw) : null;
+
+                    // If selected bank exists or mode is check-balance, prefer server-side verification (recommended)
+                    if (mode === 'check-balance' || selected) {
+                        const payload = selected ? { id: selected.id, pin } : { pin };
+                        const headers = {
+                            'Content-Type': 'application/json',
+                            ...(localStorage.getItem('gapytoken') ? { 'Authorization': `Token ${localStorage.getItem('gapytoken')}` } : {})
+                        };
+
+                        // Adjust endpoint path to your backend; this matches the earlier code's endpoint
+                        const res = await fetch(`${API_BASE}/bank/verify-pin/`, {
+                            method: 'POST',
+                            headers,
+                            body: JSON.stringify(payload)
+                        });
+
+                        if (!res.ok) {
+                            // If backend returns 401/400 -> wrong pin; show message
+                            verifyPinMsg.textContent = 'Incorrect PIN';
+                            return;
+                        }
+                        // successful server verify
+                    } else {
+                        // fallback: compare with locally stored PIN (demo)
+                        const stored = localStorage.getItem('gapy_txpin');
+                        if (!stored) {
+                            verifyPinMsg.textContent = 'No PIN set locally';
+                            return;
+                        }
+                        if (pin !== stored) {
+                            verifyPinMsg.textContent = 'Invalid PIN';
+                            return;
+                        }
+                    }
+
+                    // success: hide modal and perform mode-specific action
+                    verifyPinMsg.textContent = 'PIN verified';
+                    pinModal.hide();
+
+                    setTimeout(() => {
+                        if (mode === 'check-balance') revealSelectedBankAfterPin();
+                     //   else if (mode === 'trans') alert('Transactions view (demo)');
+                        else if (mode === 'cibil') {
+                            // show demo CIBIL popup (you can replace with server-driven UI)
+                            const val = Math.floor(Math.random() * 601) + 300; // 300–900
+                            score.textContent = val;
+                            const angle = ((val - 300) / 600) * 180 - 90;
+                            needle.style.transform = `rotate(${angle}deg)`;
+                            popup.style.display = "flex";
+                        }
+                    }, 300);
+
+                } catch (err) {
+                    console.error('verify-pin error', err);
+                    verifyPinMsg.textContent = 'Network error';
+                }
+            });
+
+            // revealSelectedBankAfterPin: show chosen bank balance and hide others
+            async function revealSelectedBankAfterPin() {
+                const raw = pinModalEl.dataset.selectedBank;
+                if (!raw) return;
+                const acct = JSON.parse(raw);
+                const banks = await fetchBanksRaw();
+                linkedBanksDiv.innerHTML = '';
+                if (!banks.length) { linkedBanksDiv.innerHTML = '<div class="alert alert-light text-center">No linked banks found.</div>'; return; }
+
+                banks.forEach((b) => {
+                    const isSelected = (b.upi_id === acct.upi_id);
+                    const row = document.createElement('div');
+                    row.className = 'bank-card';
+                    row.innerHTML = `
+                      <div class="bank-left">
+                        <div style="width:46px;height:46px;border-radius:8px;background:#fff7ed;display:flex;align-items:center;justify-content:center;color:#ff8a00">
+                          <i class="fa fa-university"></i>
+                        </div>
+                        <div class="bank-meta">
+                          <div><strong>${b.bank_name}</strong> • ${b.branch || ''}</div>
+                          <div class="muted-small">${b.holder_name} • ****${(b.account_number || '').slice(-4)}</div>
+                        </div>
+                      </div>
+                      <div class="bank-right">
+                        <div class="muted-small">${b.upi_id}</div>
+                        <div style="margin-top:8px;">
+                          ${isSelected ? `<div class="h6">Balance: ₹${Number(b.amount || 0).toFixed(2)}</div>` : `<button class="btn btn-outline-primary btn-sm check-balance-btn" data-account='${encodeURIComponent(JSON.stringify(b))}'>Check Balance</button>`}
+                        </div>
+                      </div>
+                    `;
+                    linkedBanksDiv.appendChild(row);
+                });
+
+                linkedBanksDiv.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                // clear selectedBank marker
+                delete pinModalEl.dataset.selectedBank;
+            }
+
+            // storage event to react to banks added by other scripts
+            window.addEventListener('storage', (e) => {
+                if (e.key === 'gapy_bank_added' && e.newValue === '1') {
+                    (async () => {
+                        const banks = await fetchBanksRaw();
+                        if (banks.length) {
+                            addBankBlock.classList.add('d-none');
+                            afterBankBlock.classList.remove('d-none');
+                            setFeaturesActive(true);
+                            showTransient('Bank successfully linked');
+                            localStorage.removeItem('gapy_bank_added');
+                        }
+                    })();
+                }
+            });
+
+            // // Navigate to transactions page quickly
+            // document.getElementById("btn-trans").addEventListener("click", () => {
+            //     window.location.href = "transactions.html";
+            // });
+// ---------- REPLACE the old btn-trans handler with this block ----------
+const btnTransEl = document.getElementById("btn-trans");
+if (btnTransEl) {
+  btnTransEl.addEventListener("click", async () => {
+    linkedBanksDiv.style.display = "block";
+    linkedBanksDiv.innerHTML = '<div class="muted-small text-center p-3">Loading linked banks…</div>';
+
+    const banks = await fetchBanksRaw();
+    if (!banks.length) {
+      linkedBanksDiv.innerHTML =
+        '<div class="alert alert-light text-center">No linked banks. Please add a bank account first.</div>';
+      return;
+    }
+
+    linkedBanksDiv.innerHTML = "";
+    banks.forEach((b) => {
+      const row = document.createElement("div");
+      row.className = "bank-card";
+      row.innerHTML = `
+        <div class="bank-left">
+          <div style="width:46px;height:46px;border-radius:8px;background:#fff7ed;display:flex;align-items:center;justify-content:center;color:#ff8a00">
+            <i class="fa fa-university"></i>
+          </div>
+          <div class="bank-meta">
+            <div><strong>${b.bank_name}</strong> • ${b.branch || ""}</div>
+            <div class="muted-small">${b.holder_name} • ****${(b.account_number || "").slice(-4)}</div>
+          </div>
+        </div>
+        <div class="bank-right">
+          <div class="muted-small">${b.upi_id}</div>
+          <div style="margin-top:8px;">
+            <button class="btn btn-outline-primary btn-sm view-trans-btn"
+                    data-bankid="${b.id}"
+                    data-bank='${encodeURIComponent(JSON.stringify(b))}'>
+              View Transactions
+            </button>
+          </div>
+        </div>
+      `;
+      linkedBanksDiv.appendChild(row);
+    });
+
+    linkedBanksDiv.scrollIntoView({ behavior: "smooth", block: "center" });
+  });
+}
+
+// ---------- Add delegated listener for the "View Transactions" buttons ----------
+linkedBanksDiv.addEventListener("click", (e) => {
+  const btn = e.target.closest(".view-trans-btn");
+  if (!btn) return;
+
+  const acct = JSON.parse(decodeURIComponent(btn.dataset.bank));
+  const bankId = btn.dataset.bankid;
+
+  // store selected bank so verify flow knows which bank's PIN to validate
+  pinModalEl.dataset.selectedBank = JSON.stringify(acct);
+  pinModalEl.dataset.bankid = bankId;
+
+  // Force verify-only modal (no set PIN)
+  setPinArea.classList.add("d-none");
+  verifyPinArea.classList.remove("d-none");
+  pinModalEl.dataset.mode = "trans";
+  pinModal.show();
+
+  // attach a one-time listener for verify button
+  const verifyBtn = document.getElementById("verify-pin-btn");
+  verifyBtn.onclick = async () => {
+    const pin = verifyPinInput.value.trim();
+    verifyPinMsg.textContent = "";
+
+    if (!/^\d{4,6}$/.test(pin)) {
+      verifyPinMsg.textContent = "Enter a 4–6 digit PIN";
+      return;
+    }
+
+    try {
+      const headers = {
+        "Content-Type": "application/json",
+        ...(localStorage.getItem("gapytoken")
+          ? { Authorization: `Token ${localStorage.getItem("gapytoken")}` }
+          : {}),
+      };
+
+      // verify PIN specifically for this bank
+      const res = await fetch(`${API_BASE}/bank/verify-pin/`, {
+        method: "POST",
+        headers,
+        body: JSON.stringify({ id: bankId, pin }),
+      });
+
+      if (!res.ok) {
+        verifyPinMsg.textContent = "Incorrect PIN";
+        return;
+      }
+
+      // success -> close modal
+      verifyPinMsg.textContent = "PIN verified";
+      pinModal.hide();
+
+      // fetch and show transactions for this specific bank
+      setTimeout(() => showBankTransactions(bankId, acct), 300);
+    } catch (err) {
+      console.error("verify-pin error", err);
+      verifyPinMsg.textContent = "Network error";
+    }
+  };
+});
+
+// ---------- helper: show transactions for verified bank ----------
+// ---------- helper: show transactions for verified bank (real transactions only) ----------
+// ---------- helper: show transactions for verified bank (uses /transactions/ then filters by bank id) ----------
+async function showBankTransactions(bankId, acct) {
+  // fetch all user transactions (your backend list_transactions returns transactions for all user's accounts)
+  let allTxns = [];
+  try {
+    const res = await fetch(`${API_BASE}/transactions/`, {
+      headers: { Authorization: `Token ${localStorage.getItem('gapytoken')}` }
+    });
+
+    if (!res.ok) {
+      // show a simple overlay with the error
+      const txt = await res.text().catch(()=>'Failed to load transactions');
+      showSimpleTxnOverlay(acct, `Failed to load transactions: ${res.status} ${txt}`);
+      return;
+    }
+
+    allTxns = await res.json();
+    if (!Array.isArray(allTxns)) {
+      // try common shapes
+      if (allTxns && Array.isArray(allTxns.results)) allTxns = allTxns.results;
+      else if (allTxns && Array.isArray(allTxns.transactions)) allTxns = allTxns.transactions;
+      else allTxns = [];
+    }
+  } catch (err) {
+    console.error('Failed to fetch transactions', err);
+    showSimpleTxnOverlay(acct, 'Network error when loading transactions');
+    return;
+  }
+
+  // Normalize and filter transactions that belong to the selected bankId.
+  // Transactions may contain sender_account/receiver_account as either an id or an object.
+  const filtered = allTxns.filter(t => {
+    // get sender id (if object, try .id)
+    let s = t.sender_account;
+    let r = t.receiver_account;
+
+    const senderId = s && (typeof s === 'object' ? (s.id ?? s) : s);
+    const receiverId = r && (typeof r === 'object' ? (r.id ?? r) : r);
+
+    // compare as strings to be safe
+    if (senderId && String(senderId) === String(bankId)) return true;
+    if (receiverId && String(receiverId) === String(bankId)) return true;
+
+    // sometimes api exposes nested fields like sender_account_id / receiver_account_id
+    if (t.sender_account_id && String(t.sender_account_id) === String(bankId)) return true;
+    if (t.receiver_account_id && String(t.receiver_account_id) === String(bankId)) return true;
+
+    return false;
+  });
+
+  // Build UI overlay
+  const existing = document.getElementById("txnsModalOverlay");
+  if (existing) existing.remove();
+
+  const overlay = document.createElement("div");
+  overlay.id = "txnsModalOverlay";
+  overlay.style = "position:fixed;inset:0;background:rgba(0,0,0,0.45);display:flex;align-items:flex-start;justify-content:center;padding-top:40px;z-index:2000;";
+
+  const box = document.createElement("div");
+  box.style = "width:95%;max-width:900px;background:#fff;border-radius:10px;padding:18px;box-shadow:0 12px 40px rgba(0,0,0,0.18);";
+
+  box.innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+      <h5 style="margin:0;font-weight:700;">Recent transactions — ${acct.bank_name} • ****${(acct.account_number||'').slice(-4)}</h5>
+      <button id="closeTxnsBtn" class="btn btn-sm btn-light">Close</button>
+    </div>
+    <div style="height:6px;border-bottom:1px solid #efefef;margin-bottom:12px;"></div>
+    <div id="txnsList" style="max-height:420px;overflow:auto;padding:6px 2px;"></div>
+  `;
+
+  overlay.appendChild(box);
+  document.body.appendChild(overlay);
+
+  const listEl = box.querySelector("#txnsList");
+
+  if (!filtered.length) {
+    listEl.innerHTML = '<div class="text-muted small" style="padding:14px 8px;">No transactions found for this account.</div>';
+  } else {
+    // render each transaction row
+    filtered.forEach((t) => {
+      const amt = Number(t.amount ?? t.value ?? 0);
+      const isDebit = (t.sender_account && ((typeof t.sender_account === 'object' ? t.sender_account.id : t.sender_account) == bankId));
+      const sign = isDebit ? '-' : '+';
+      const date = new Date(t.timestamp || t.date || t.created_at || Date.now()).toLocaleString();
+      const desc = t.reference || t.description || t.narration || t.remark || (t.receiver_name ? `Paid to ${t.receiver_name}` : 'Transaction');
+      const status = (t.status || t.txn_status || 'SUCCESS').toString().toUpperCase();
+
+      const row = document.createElement("div");
+      row.style = "padding:12px 10px;border-radius:8px;background:#fff;margin-bottom:10px;box-shadow:0 6px 18px rgba(10,20,40,0.03);display:flex;align-items:center;justify-content:space-between;gap:12px;";
+      row.innerHTML = `
+        <div style="display:flex;gap:12px;align-items:center;flex:1;">
+          <div style="width:48px;height:48px;border-radius:8px;background:#fff8f0;display:flex;align-items:center;justify-content:center;color:#ff8a00;font-weight:700;">—</div>
+          <div style="flex:1;">
+            <div style="font-weight:600;font-size:14px;color:#222;">${desc}</div>
+            <div class="muted-small" style="font-size:13px;color:#6b7280;margin-top:6px;">${date}</div>
+            ${t.reference ? `<div class="muted-small" style="font-size:12px;color:#9aa0a6;margin-top:6px;">Ref: ${t.reference}</div>` : ''}
+          </div>
+        </div>
+        <div style="text-align:right;min-width:120px;">
+          <div style="font-weight:800;font-size:16px;color:${isDebit ? '#ff4d4f' : '#16a34a'}">₹ ${Math.abs(Number(amt)).toFixed(2)}</div>
+          <div style="font-size:12px;color:${isDebit ? '#ff6b6b' : '#34d399'};margin-top:6px;">${isDebit ? 'Debited' : 'Credited'} • ${status}</div>
+        </div>
+      `;
+      listEl.appendChild(row);
+    });
+  }
+
+  // close handler
+  document.getElementById("closeTxnsBtn").addEventListener("click", () => overlay.remove());
+}
+
+// small helper to show an overlay with a simple message (used for error cases)
+function showSimpleTxnOverlay(acct, message) {
+  const existing = document.getElementById("txnsModalOverlay");
+  if (existing) existing.remove();
+  const overlay = document.createElement("div");
+  overlay.id = "txnsModalOverlay";
+  overlay.style = "position:fixed;inset:0;background:rgba(0,0,0,0.45);display:flex;align-items:flex-start;justify-content:center;padding-top:40px;z-index:2000;";
+
+  const box = document.createElement("div");
+  box.style = "width:95%;max-width:700px;background:#fff;border-radius:10px;padding:18px;box-shadow:0 12px 40px rgba(0,0,0,0.18);";
+  box.innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+      <h5 style="margin:0;font-weight:700;">Recent transactions — ${acct.bank_name} • ****${(acct.account_number||'').slice(-4)}</h5>
+      <button id="closeTxnsBtn" class="btn btn-sm btn-light">Close</button>
+    </div>
+    <div style="height:6px;border-bottom:1px solid #efefef;margin-bottom:12px;"></div>
+    <div style="padding:12px;color:#666">${message}</div>
+  `;
+  overlay.appendChild(box);
+  document.body.appendChild(overlay);
+  document.getElementById("closeTxnsBtn").addEventListener("click", () => overlay.remove());
+}
+
+
+
+
+
+        })();
+    </script>
+
+    <!-- keep existing dashboard.js loaded last — it won't conflict -->
+    <script src="js/dashboard.js"></script>
+</body>
+
+</html>
